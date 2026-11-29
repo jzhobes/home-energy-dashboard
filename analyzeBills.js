@@ -7,6 +7,7 @@ import BillParser from './BillParser.js';
 import CacheManager from './CacheManager.js';
 import EnergyAnalyzer from './EnergyAnalyzer.js';
 import SunrunClient from './SunrunClient.js';
+import { reconcileGasBills } from './parsers/EversourceParser.js';
 
 async function main() {
   console.log('🚀 Starting Bill Analysis...');
@@ -60,7 +61,7 @@ async function main() {
     for (const file of files) {
       // Check cache
       const cached = billCache.get(file.id);
-      if (cached) {
+      if (cached && (type !== 'Eversource' || (cached.serviceStart && cached.serviceEnd))) {
         targetArray.push(cached);
         cacheCount++;
         continue;
@@ -117,7 +118,9 @@ async function main() {
   // Feed data into analyzer
   ngData.forEach((d) => analyzer.addBill(d));
   sunrunData.forEach((d) => analyzer.addBill(d));
-  gasData.forEach((d) => analyzer.addBill(d));
+  for (const bill of reconcileGasBills(gasData)) {
+    analyzer.addBill(bill);
+  }
 
   // Get calculated metrics
   const chartData = analyzer.getMonthlyAnalysis();

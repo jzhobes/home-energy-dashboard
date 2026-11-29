@@ -9,14 +9,13 @@ export default class EnergyAnalyzer {
    * @param {Object} data - The parsed bill data.
    */
   addBill(data) {
-    // Heuristic: If bill is generated in the first 10 days of the month,
-    // it likely represents the previous month's usage.
-    // e.g. Eversource bill dated 2024-12-02 is for Nov usage.
-    const parts = data.date.split('-').map(Number);
+    // Gas statements have service dates. Other bills retain the statement date heuristic.
+    const serviceEnd = data.type === 'Eversource' ? data.serviceEnd : null;
+    const parts = (serviceEnd ?? data.date).split('-').map(Number);
     let y = parts[0];
     let m = parts[1];
     const d = parts[2];
-    if (d <= 20) {
+    if (!serviceEnd && d <= 20) {
       m--;
       if (m === 0) {
         m = 12;
